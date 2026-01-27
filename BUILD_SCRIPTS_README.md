@@ -253,3 +253,29 @@ After running the build script:
 - [MCP Server README](../mcp-server/README.md)
 - [Ibis Server README](../ibis-server/README.md)
 - [Wren Core Py README](../wren-core-py/README.md)
+
+
+change file
+1. Core Implementation Files
+[MODIFY] 
+util.py
+Purpose: Fixed the GENERIC_INTERNAL_ERROR: Type is not JSON serializable: Timedelta error.
+Change: Added logic to detect pandas Timedelta objects in the result set and convert them to strings before JSON serialization.
+[NEW] 
+interval_rewriter.py
+Purpose: Solved the AVG() function limitation (Function 'avg' does not support inputs of type Interval).
+Change: Created a new SQL pre-processor that detects AVG() on interval columns and automatically rewrites it to AVG(EXTRACT(EPOCH FROM column)).
+[MODIFY] 
+rewriter.py
+Purpose: Integrated the new 
+IntervalRewriter
+ into the query pipeline.
+Change: Updated the 
+rewrite
+ method to process SQL through the 
+IntervalRewriter
+ before sending it to the planning engine.
+[MODIFY] 
+docker-compose.yml
+Purpose: Enabled live testing of these changes.
+Change: Added a volume mount (./ibis-server/app:/app/app) so that changes in the Python code take effect immediately inside the container after a restart.
