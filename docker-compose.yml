@@ -1,0 +1,57 @@
+version: '3.8'
+
+services:
+  wren-engine:
+    image: ghcr.io/canner/wren-engine-ibis:latest
+    container_name: wren-engine-ibis
+    ports:
+      - "8000:8000"
+      - "8888:8888"  # Jupyter Lab (optional)
+    environment:
+      # Add your environment variables here
+      - WREN_ENGINE_PORT=8000
+      - LOG_LEVEL=INFO
+      # Database connections (uncomment and configure as needed)
+      # - POSTGRES_HOST=postgres
+      # - POSTGRES_PORT=5432
+      # - POSTGRES_USER=postgres
+      # - POSTGRES_PASSWORD=postgres
+      # - POSTGRES_DB=wren
+    volumes:
+      # Mount local data directories if needed
+      - ./data:/app/data
+      - ./notebooks:/app/notebooks
+      # Mount source code for development (allows live changes without rebuild)
+      - ./ibis-server/app:/app/app
+    networks:
+      - wren-network
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+  # Optional: PostgreSQL database
+  # postgres:
+  #   image: postgres:15-alpine
+  #   container_name: wren-postgres
+  #   environment:
+  #     - POSTGRES_USER=postgres
+  #     - POSTGRES_PASSWORD=postgres
+  #     - POSTGRES_DB=wren
+  #   ports:
+  #     - "5432:5432"
+  #   volumes:
+  #     - postgres-data:/var/lib/postgresql/data
+  #   networks:
+  #     - wren-network
+  #   restart: unless-stopped
+
+networks:
+  wren-network:
+    driver: bridge
+
+volumes:
+  postgres-data:

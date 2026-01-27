@@ -1,0 +1,34 @@
+{
+    "simple_avg_query": {
+        "description": "Simple AVG on interval column",
+        "sql": "SELECT avg(\"duration\") as avg_duration_seconds FROM \"analytics_test\""
+    },
+    "cte_query_1_session_analysis": {
+        "description": "Multi-level CTE with session analysis by category",
+        "sql": "WITH session_stats AS (SELECT \"category\", \"event_name\", \"session_duration\", AVG(\"session_duration\") OVER (PARTITION BY \"category\") as avg_category_session FROM \"analytics_test\"), category_summary AS (SELECT \"category\", COUNT(DISTINCT \"event_name\") as unique_events, AVG(\"session_duration\") as avg_session_seconds, MIN(\"session_duration\") as min_session, MAX(\"session_duration\") as max_session FROM session_stats GROUP BY \"category\") SELECT \"category\", unique_events, avg_session_seconds, avg_session_seconds / 60 as avg_session_minutes, min_session, max_session FROM category_summary ORDER BY avg_session_seconds DESC"
+    },
+    "cte_query_2_duration_buckets": {
+        "description": "Duration bucket analysis with CASE statement",
+        "sql": "WITH duration_analysis AS (SELECT \"user_id\", \"event_name\", \"category\", AVG(\"session_duration\") as avg_session_seconds FROM \"analytics_test\" GROUP BY \"user_id\", \"event_name\", \"category\"), duration_buckets AS (SELECT \"user_id\", \"event_name\", \"category\", avg_session_seconds, CASE WHEN avg_session_seconds < 1800 THEN 'short' WHEN avg_session_seconds < 3600 THEN 'medium' ELSE 'long' END as session_bucket FROM duration_analysis), bucket_stats AS (SELECT session_bucket, COUNT(*) as event_count, COUNT(DISTINCT \"user_id\") as unique_users, AVG(avg_session_seconds) as avg_duration_seconds FROM duration_buckets GROUP BY session_bucket) SELECT session_bucket, event_count, unique_users, avg_duration_seconds, avg_duration_seconds / 60 as avg_duration_minutes, event_count * 100.0 / SUM(event_count) OVER () as percentage FROM bucket_stats ORDER BY avg_duration_seconds DESC"
+    },
+    "cte_query_3_multi_interval": {
+        "description": "Multi-interval aggregation with ranking",
+        "sql": "WITH event_metrics AS (SELECT \"category\", \"event_name\", AVG(\"session_duration\") as avg_session_seconds, AVG(\"duration\") as avg_duration_seconds, AVG(\"response_time\") as avg_response_seconds, COUNT(*) as event_count FROM \"analytics_test\" GROUP BY \"category\", \"event_name\"), ranked_metrics AS (SELECT *, RANK() OVER (PARTITION BY \"category\" ORDER BY avg_session_seconds DESC) as session_rank FROM event_metrics) SELECT \"category\", \"event_name\", avg_session_seconds / 60 as avg_session_minutes, avg_duration_seconds / 60 as avg_duration_minutes, avg_response_seconds * 1000 as avg_response_ms, event_count, session_rank FROM ranked_metrics WHERE session_rank <= 2 ORDER BY \"category\", session_rank"
+    },
+    "cte_query_4_performance_tiers": {
+        "description": "Performance tier analysis with response time categorization",
+        "sql": "WITH event_performance AS (SELECT \"event_name\", \"category\", AVG(\"response_time\") as avg_response_seconds, AVG(\"duration\") as avg_duration_seconds, COUNT(*) as occurrence_count FROM \"analytics_test\" GROUP BY \"event_name\", \"category\"), performance_summary AS (SELECT \"event_name\", \"category\", occurrence_count, avg_response_seconds, avg_duration_seconds, CASE WHEN avg_response_seconds > 0.3 THEN 'slow' WHEN avg_response_seconds > 0.15 THEN 'moderate' ELSE 'fast' END as performance_tier FROM event_performance) SELECT performance_tier, COUNT(*) as event_count, AVG(avg_response_seconds) as avg_response, AVG(avg_duration_seconds) as avg_duration, AVG(avg_response_seconds) * 1000 as avg_response_ms FROM performance_summary GROUP BY performance_tier ORDER BY avg_response DESC"
+    },
+    "cte_query_5_user_sessions": {
+        "description": "User session analysis with window functions",
+        "sql": "WITH user_sessions AS (SELECT \"user_id\", \"event_name\", \"session_duration\", \"created_at\", ROW_NUMBER() OVER (PARTITION BY \"user_id\" ORDER BY \"created_at\") as session_num FROM \"analytics_test\"), session_aggregates AS (SELECT \"user_id\", COUNT(*) as total_sessions, AVG(\"session_duration\") as avg_session_seconds, SUM(CASE WHEN session_num = 1 THEN 1 ELSE 0 END) as first_sessions FROM user_sessions GROUP BY \"user_id\") SELECT \"user_id\", total_sessions, avg_session_seconds / 60 as avg_session_minutes, first_sessions, CASE WHEN total_sessions >= 3 THEN 'power_user' WHEN total_sessions >= 2 THEN 'regular_user' ELSE 'new_user' END as user_type FROM session_aggregates ORDER BY total_sessions DESC, avg_session_seconds DESC"
+    },
+    "cte_query_6_category_comparison": {
+        "description": "Category comparison with all three interval types",
+        "sql": "WITH category_metrics AS (SELECT \"category\", AVG(\"session_duration\") as avg_session, AVG(\"duration\") as avg_duration, AVG(\"response_time\") as avg_response, COUNT(*) as total_events, SUM(\"value\") as total_value FROM \"analytics_test\" WHERE \"is_active\" = true GROUP BY \"category\") SELECT \"category\", total_events, total_value, avg_session / 60 as avg_session_minutes, avg_duration / 60 as avg_duration_minutes, avg_response * 1000 as avg_response_ms, total_value / total_events as value_per_event FROM category_metrics ORDER BY total_value DESC"
+    },
+    "cte_query_7_time_based_cohorts": {
+        "description": "Time-based cohort analysis with percentile-like logic",
+        "sql": "WITH session_percentiles AS (SELECT \"category\", \"session_duration\", AVG(\"session_duration\") OVER (PARTITION BY \"category\") as category_avg, COUNT(*) OVER (PARTITION BY \"category\") as category_count FROM \"analytics_test\"), cohort_analysis AS (SELECT \"category\", category_avg / 60 as avg_minutes, category_count, CASE WHEN category_avg < 2400 THEN 'quick_sessions' WHEN category_avg < 4800 THEN 'normal_sessions' ELSE 'long_sessions' END as cohort FROM session_percentiles GROUP BY \"category\", category_avg, category_count) SELECT cohort, COUNT(DISTINCT \"category\") as category_count, AVG(avg_minutes) as avg_session_minutes, SUM(category_count) as total_events FROM cohort_analysis GROUP BY cohort ORDER BY avg_session_minutes DESC"
+    }
+}
